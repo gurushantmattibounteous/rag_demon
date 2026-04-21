@@ -7,7 +7,7 @@ const express = require('express');
 const path = require('path');
 const { VectorDB } = require('./vectordb');
 const { DocumentDB } = require('./documentdb');
-const { OllamaClient } = require('./ollama');
+const { GeminiClient } = require('./gemini');
 const { getDistFn } = require('./distance');
 const { chunkText } = require('./chunker');
 const { loadDemo } = require('./demo');
@@ -19,7 +19,7 @@ const PORT = process.env.PORT || 8080;
 
 const db = new VectorDB(DIMS);
 const docDB = new DocumentDB();
-const ollama = new OllamaClient();
+const ollama = new GeminiClient();
 
 loadDemo(db);
 
@@ -129,8 +129,7 @@ app.post('/doc/insert', async (req, res) => {
     const emb = await ollama.embed(chunks[i]);
     if (emb.length === 0) {
       return res.json({
-        error: 'Ollama unavailable. Install from https://ollama.com then run: ' +
-               'ollama pull nomic-embed-text && ollama pull llama3.2'
+        error: 'Gemini unavailable. Set the GEMINI_API_KEY environment variable on Render.'
       });
     }
     const chunkTitle = chunks.length > 1
@@ -170,7 +169,7 @@ app.post('/doc/search', async (req, res) => {
 
   const qEmb = await ollama.embed(question);
   if (qEmb.length === 0) {
-    return res.json({ error: 'Ollama unavailable' });
+    return res.json({ error: 'Gemini unavailable. Check GEMINI_API_KEY.' });
   }
 
   const hits = docDB.search(qEmb, k);
@@ -195,7 +194,7 @@ app.post('/doc/ask', async (req, res) => {
   // Step 1: embed the question
   const qEmb = await ollama.embed(question);
   if (qEmb.length === 0) {
-    return res.json({ error: 'Ollama unavailable' });
+    return res.json({ error: 'Gemini unavailable. Check GEMINI_API_KEY.' });
   }
 
   // Step 2: retrieve top-k relevant chunks
@@ -241,7 +240,7 @@ app.post('/doc/ask', async (req, res) => {
 app.get('/status', async (req, res) => {
   const up = await ollama.isAvailable();
   res.json({
-    ollamaAvailable: up,
+    geminiAvailable: up,
     embedModel: ollama.embedModel,
     genModel: ollama.genModel,
     docCount: docDB.size(),
@@ -269,13 +268,13 @@ app.get('/', (req, res) => {
 // ── Start server ────────────────────────────────────────────────────
 
 (async () => {
-  const ollamaUp = await ollama.isAvailable();
+  const geminiUp = await ollama.isAvailable();
 
   console.log('=== VectorDB Engine (Node.js) ===');
   console.log(`http://localhost:${PORT}`);
   console.log(`${db.size()} demo vectors | ${DIMS} dims | HNSW+KD-Tree+BruteForce`);
-  console.log(`Ollama: ${ollamaUp ? 'ONLINE' : 'OFFLINE (install from ollama.com)'}`);
-  if (ollamaUp) {
+  console.log(`Gemini: ${geminiUp ? 'ONLINE' : 'OFFLINE (set GEMINI_API_KEY env var)'}`);
+  if (geminiUp) {
     console.log(`  embed model: ${ollama.embedModel}  gen model: ${ollama.genModel}`);
   }
 
