@@ -1,0 +1,12 @@
+{
+  "name": "your-own-ai",
+  "version": "1.0.0",
+  "description": "Vector Database Engine with HNSW, KD-Tree, BruteForce — Node.js port",
+  "main": "main.js",
+  "scripts": {
+    "start": "node main.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2"
+  }
+}
